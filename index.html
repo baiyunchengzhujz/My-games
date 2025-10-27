@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>简易消消乐小游戏</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      text-align: center;
+      background: #f0f0f0;
+      margin: 0;
+      padding: 20px;
+    }
+
+    h1 {
+      color: #333;
+    }
+
+    #game-container {
+      display: inline-block;
+      background: white;
+      padding: 20px;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+    }
+
+    #score {
+      font-size: 20px;
+      margin-bottom: 15px;
+      font-weight: bold;
+      color: #333;
+    }
+
+    #grid {
+      display: grid;
+      grid-template-columns: repeat(6, 50px);
+      grid-template-rows: repeat(6, 50px);
+      gap: 2px;
+      justify-content: center;
+      background: #ddd;
+      padding: 10px;
+      border-radius: 8px;
+    }
+
+    .cell {
+      width: 50px;
+      height: 50px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: bold;
+      color: white;
+      font-size: 14px;
+      transition: transform 0.1s, box-shadow 0.1s;
+      user-select: none;
+    }
+
+    .cell:hover {
+      transform: scale(1.05);
+      box-shadow: 0 2px 6px rgba(0,0,0,0.3);
+    }
+
+    /* 方块颜色 */
+    .color-0 { background: #ff6b6b; } /* 红 */
+    .color-1 { background: #4ecdc4; } /* 青 */
+    .color-2 { background: #45b7d1; } /* 蓝 */
+    .color-3 { background: #96ceb4; } /* 绿 */
+    .color-4 { background: #ffeaa7; color: #333; } /* 黄 */
+    .color-5 { background: #dda0dd; } /* 紫 */
+  </style>
+</head>
+<body>
+
+  <div id="game-container">
+    <h1>🎮 简易消消乐</h1>
+    <div id="score">得分: 0</div>
+    <div id="grid"></div>
+  </div>
+
+  <script>
+    const colors = ['🔴', '🟢', '🔵', '🟡', '🟣', '🟠']; // 可显示的符号（也可用文字或留空）
+    const gridSize = 6;
+    let grid = [];
+    let score = 0;
+
+    const scoreEl = document.getElementById('score');
+    const gridEl = document.getElementById('grid');
+
+    // 初始化游戏格子
+    function initGrid() {
+      grid = [];
+      for (let i = 0; i < gridSize; i++) {
+        grid[i] = [];
+        for (let j = 0; j < gridSize; j++) {
+          grid[i][j] = Math.floor(Math.random() * 6); // 0~5 随机颜色
+        }
+      }
+      renderGrid();
+    }
+
+    // 渲染格子到页面
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      for (let i = 0; i < gridSize; i++) {
+        for (let j = 0; j < gridSize; j++) {
+          const cell = document.createElement('div');
+          cell.className = `cell color-${grid[i][j]}`;
+          cell.textContent = colors[grid[i][j]]; // 显示表情符号，也可以去掉
+          cell.onclick = () => cellClick(i, j);
+          gridEl.appendChild(cell);
+        }
+      }
+    }
+
+    // 点击格子的逻辑（简化版：点击两个相邻的相同颜色方块来消除）
+    let firstClick = null;
+
+    function cellClick(row, col) {
+      if (!firstClick) {
+        firstClick = { row, col };
+      } else {
+        const { row: r1, col: c1 } = firstClick;
+        if (row === r1 && col === c1) {
+          firstClick = null;
+          return; // 点击同一个，取消
+        }
+
+        // 简化规则：仅当相邻且颜色相同时消除
+        if (isAdjacent(r1, c1, row, col) && grid[r1][c1] === grid[row][col]) {
+          // 消除这两个格子
+          grid[r1][c1] = -1;
+          grid[row][col] = -1;
+          score += 10;
+          scoreEl.textContent = `得分: ${score}`;
+
+          // 下落 & 填充新块
+          dropAndRefill();
+        }
+
+        firstClick = null;
+      }
+    }
+
+    // 判断是否相邻（上下左右）
+    function isAdjacent(r1, c1, r2, c2) {
+      const dr = Math.abs(r1 - r2);
+      const dc = Math.abs(c1 - c2);
+      return (dr === 1 && dc === 0) || (dr === 0 && dc === 1);
+    }
+
+    // 方块下落 & 顶部填充新块
+    function dropAndRefill() {
+      // 下落逻辑：每一列，从下往上检查，非 -1 的方块下落
+      for (let col = 0; col < gridSize; col++) {
+        let writePos = gridSize - 1;
+        for (let row = gridSize - 1; row >= 0; row--) {
+          if (grid[row][col] !== -1) {
+            grid[writePos][col] = grid[row][col];
+            if (writePos !== row) {
+              grid[row][col] = -1;
+            }
+            writePos--;
+          }
+        }
+        // 填补顶部空位
+        for (let row = writePos; row >= 0; row--) {
+          grid[row][col] = Math.floor(Math.random() * 6);
+        }
+      }
+      renderGrid();
+    }
+
+    // 启动游戏
+    initGrid();
+  </script>
+
+</body>
+</html>
